@@ -96,37 +96,25 @@ def _event_entry(ev):
 def build_organizer_frab_data(organizer, events, base_url):
     """Build frab-compatible day/room/event structure for organizer ticket events."""
     by_date = defaultdict(list)
-    date_bounds = {}
 
     for ev in events:
         entry = _event_entry(ev)
         day = entry['start'].date()
+        if entry['start'].hour < 4:
+            day -= timedelta(days=1)
         by_date[day].append(entry)
-        if day not in date_bounds:
-            date_bounds[day] = {'start': entry['start'], 'end': entry['end']}
-        else:
-            if entry['start'] < date_bounds[day]['start']:
-                date_bounds[day]['start'] = entry['start']
-            if entry['end'] > date_bounds[day]['end']:
-                date_bounds[day]['end'] = entry['end']
 
     if not by_date:
-        today = datetime.now(UTC).date()
-        by_date[today] = []
-        date_bounds[today] = {
-            'start': datetime.combine(today, datetime.min.time()).replace(tzinfo=UTC),
-            'end': datetime.combine(today, datetime.max.time()).replace(tzinfo=UTC),
-        }
+        by_date[datetime.now(UTC).date()] = []
 
     days = []
     room_name = force_str(_('Events'))
     room_guid = f'{organizer.slug}-events'
 
     for index, day_date in enumerate(sorted(by_date.keys()), start=1):
-        bounds = date_bounds[day_date]
-        day_start = bounds['start'].replace(hour=4, minute=0, second=0, microsecond=0)
-        if bounds['start'].hour < 4:
-            day_start = (bounds['start'] - timedelta(days=1)).replace(hour=4, minute=0, second=0, microsecond=0)
+        entries = sorted(by_date[day_date], key=lambda entry: entry['start'])
+        day_timezone = entries[0]['start'].tzinfo if entries else UTC
+        day_start = datetime.combine(day_date, datetime.min.time(), tzinfo=day_timezone).replace(hour=4)
         day_end = day_start + timedelta(days=1) - timedelta(minutes=1)
 
         days.append(
@@ -138,7 +126,7 @@ def build_organizer_frab_data(organizer, events, base_url):
                     {
                         'name': room_name,
                         'guid': room_guid,
-                        'entries': sorted(by_date[day_date], key=lambda e: e['start']),
+                        'entries': entries,
                     }
                 ],
             }
