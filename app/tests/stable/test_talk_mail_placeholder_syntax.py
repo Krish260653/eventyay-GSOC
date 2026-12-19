@@ -263,3 +263,13 @@ def test_mail_template_api_accepts_braces_but_not_mistyped_placeholders(event, v
         assert not is_valid
         assert set(serializer.errors) == {'subject', 'text'}
         assert error in str(serializer.errors['subject'][0])
+
+@pytest.mark.django_db
+def test_event_cfp_url_uses_the_public_cfp_url(event):
+    with scope(event=event):
+        context = get_mail_context(event=event)
+        public_url = event.cfp.urls.public.full()
+        organizer_url = event.cfp.urls.base.full()
+
+    assert context['event_cfp_url'] == public_url
+    assert context['event_cfp_url'] != organizer_url
