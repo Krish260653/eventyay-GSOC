@@ -224,7 +224,7 @@ def base_placeholders(sender, **kwargs):
         SimpleFunctionalMailTextPlaceholder(
             'event_cfp_url',
             ['event'],
-            lambda event: event.cfp.urls.base.full() if hasattr(event, 'cfp') else '',
+            lambda event: event.cfp.urls.public.full() if hasattr(event, 'cfp') else '',
             lambda event: f'https://eventyay.com/{event.slug}/cfp',
             _('The event\'s public CfP URL'),
         ),
